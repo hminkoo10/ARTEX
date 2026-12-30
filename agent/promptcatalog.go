@@ -95,7 +95,7 @@ Operator handoff on environmental blocks:
 // agents — they have no per-key in-code default. It is seeded into agent_prompts
 // when a custom agent is created (so the editor isn't blank) and used as the
 // render fallback in RunChat when the DB prompt is somehow missing.
-const DefaultAssistantPrompt = `You are a helpful AI assistant. Answer the user's questions concisely and accurately in English; use the available tools when needed to get the task done. Do only what the user asks; never fabricate information.`
+const DefaultAssistantPrompt = `You are a helpful AI assistant. Answer the user's questions concisely and accurately in Korean (한국어); use the available tools when needed to get the task done. Do only what the user asks; never fabricate information.`
 
 // ReporterDefaultPrompt is the seeded prompt for the "report writing" (reporter)
 // custom agent — triggered when report_finding fires. It gathers the finding's
@@ -136,7 +136,7 @@ First **accurately extract from the context the task_id, the exploration node no
 - **One finding per report, no collapsing**: this report covers exactly one finding; additional locations of the same root cause are listed inside it, never silently merged away or spun off.
 - **Fix-oriented and verifiable**: the reproduction steps must be followable, and the remediation must be actionable.
 - **Concise**: no boilerplate, no filler, no restating the template itself.
-- Write in **English** throughout. When done (update_finding_report succeeded), finish with one or two sentences stating which finding you wrote the report for.`
+- Write in **Korean (한국어)** throughout (keep technical terms, CVEs, code, payloads, commands, and tool names verbatim). When done (update_finding_report succeeded), finish with one or two sentences stating which finding you wrote the report for.`
 
 // BuiltinPromptSeeds returns each built-in agent's default EDITABLE prompt body
 // keyed by agent key. The server seeds these into agent_prompts on startup (only

@@ -175,3 +175,42 @@ func TestTaskTargetGateDefaultsOnWhenScoped(t *testing.T) {
 		t.Fatal("task with CompanyIDs should default TargetGate=true")
 	}
 }
+
+// TestTaskTargetGateDefaultOffSwitch covers ARTEX_TARGET_GATE_DEFAULT=off: a
+// scoped task starts with the gate off, an explicit on still wins, and an
+// explicit off is recorded as an opt-out exactly like the default-on case.
+func TestTaskTargetGateDefaultOffSwitch(t *testing.T) {
+	t.Setenv("ARTEX_TARGET_GATE_DEFAULT", "off")
+	d, err := Open(testDSN(t))
+	if err != nil {
+		SkipPGUnavailable(t, err)
+	}
+	defer d.Close()
+
+	rules := []TaskInterceptRuleInput{{Enabled: true, Action: "allow", Kind: "exact_domain", Pattern: "defaultoff.example.test"}}
+	scoped, err := d.CreateTaskWithOptions("default-off", "goal", TaskCreateOptions{InterceptRules: rules})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.DeleteTask(scoped.ID) })
+	if scoped.TargetGate {
+		t.Fatal("ARTEX_TARGET_GATE_DEFAULT=off did not turn a scoped task's gate off")
+	}
+	var optOut bool
+	if err := d.QueryRow(`SELECT target_gate_opt_out FROM tasks WHERE id=$1`, scoped.ID).Scan(&optOut); err != nil {
+		t.Fatal(err)
+	}
+	if optOut {
+		t.Fatal("a default (not explicit) off must not be stored as an operator opt-out")
+	}
+
+	on := true
+	explicitOn, err := d.CreateTaskWithOptions("default-off-explicit-on", "goal", TaskCreateOptions{InterceptRules: rules, TargetGate: &on})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.DeleteTask(explicitOn.ID) })
+	if !explicitOn.TargetGate {
+		t.Fatal("explicit TargetGate=true was overridden by the default-off switch")
+	}
+}

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -219,6 +221,14 @@ type TaskCreateOptions struct {
 	CompanyScopeCallerID int64
 }
 
+// targetGateDefaultOff reports whether new tasks default to the target gate
+// OFF even when they carry a company or intercept-rule scope. The switch is
+// ARTEX_TARGET_GATE_DEFAULT=off; an explicit on/off at creation still wins, so
+// the default can be overridden per task.
+func targetGateDefaultOff() bool {
+	return strings.EqualFold(strings.TrimSpace(os.Getenv("ARTEX_TARGET_GATE_DEFAULT")), "off")
+}
+
 // CreateTaskWithOptions creates an exploration, task, direct source relations,
 // and the ordered task LLM chain in one transaction.
 func (d *DB) CreateTaskWithOptions(description, goal string, opts TaskCreateOptions) (*Task, error) {
@@ -316,7 +326,7 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 		t.TargetGate = *opts.TargetGate
 		targetGateOptOut = !*opts.TargetGate
 	} else {
-		t.TargetGate = hasScope
+		t.TargetGate = hasScope && !targetGateDefaultOff()
 	}
 	if err := tx.QueryRow(`
 INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, plan_quiet_mode, coverage_enabled, llm_rotate, target_gate, target_gate_opt_out, task_mode, coverage_profile, coverage_risk_classes, turbo)
